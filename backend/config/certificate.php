@@ -166,7 +166,9 @@ function buildCertificateHtml(array $user, array $attendance, string $code, stri
     $interFont = _certificateAssetDataUri($fontsDir . '/Inter_18pt-Regular.ttf', 'font/ttf');
     $background = _certificateAssetDataUri(__DIR__ . '/../assets/certificate/background.jpg', 'image/jpeg');
 
-    $verifyUrl = rtrim(env('APP_URL', 'https://techweekfb.com.br'), '/') . '/TW26/backend/api/verify-certificate.php?code=' . $code;
+    // Domínio público fixo (não APP_URL, que em alguns servidores aponta para o IP);
+    // pode ser sobrescrito por PUBLIC_SITE_URL no .env. Abre a página de verificação do site.
+    $verifyUrl = rtrim(env('PUBLIC_SITE_URL', 'https://techweekfb.com.br'), '/') . '/TW26/?page=verificar&code=' . urlencode($code);
     $qr        = _certificateQrDataUri($verifyUrl);
 
     $nameSafe    = htmlspecialchars($user['name'], ENT_QUOTES, 'UTF-8');
