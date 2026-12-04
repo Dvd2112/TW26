@@ -177,6 +177,9 @@ CREATE TABLE IF NOT EXISTS activity_attendance (
                       CHECK (method IN ('scan', 'manual', 'self')),
     checked_in_by INTEGER              REFERENCES users(id)      ON DELETE SET NULL,
     checked_in_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    -- horas concedidas manualmente (substitui end_at - start_at no certificado); NULL = usa a atividade
+    hours_override NUMERIC(4, 1)
+        CHECK (hours_override IS NULL OR (hours_override >= 0 AND hours_override <= 99)),
     UNIQUE (user_id, activity_id)
 );
 

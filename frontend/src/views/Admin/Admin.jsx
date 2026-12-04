@@ -14,6 +14,7 @@ import AdminActivitiesTab from './tabs/AdminActivitiesTab';
 import UsersTab from './tabs/UsersTab';
 import HackathonTab from './tabs/HackathonTab';
 import ReportsTab from './tabs/ReportsTab';
+import HoursTab from './tabs/HoursTab';
 
 /**
  * Abas por permissão: cada aba lista quem pode vê-la. Evita que um credenciador
@@ -22,6 +23,7 @@ import ReportsTab from './tabs/ReportsTab';
 const ADMIN_TABS = [
   { key: 'overview', label: 'Visão Geral', perms: ['super_admin', 'registration_admin', 'content_admin'], render: () => <OverviewTab /> },
   { key: 'checkin', label: 'Credenciamento', perms: ['super_admin', 'credentialer'], render: (active) => <CheckinTab visible={active === 'checkin'} /> },
+  { key: 'hours', label: 'Horas', perms: ['super_admin'], render: () => <HoursTab /> },
   { key: 'registrations', label: 'Inscrições', perms: ['super_admin', 'registration_admin'], render: () => <RegistrationsTab /> },
   { key: 'lotes', label: 'Lotes', perms: ['super_admin', 'registration_admin'], render: () => <LotesTab /> },
   { key: 'hackathon', label: 'Ideathon GovTech', perms: ['super_admin', 'registration_admin', 'hackathon_viewer'], render: (_active, perms) => <HackathonTab readOnly={!perms.some((p) => p === 'super_admin' || p === 'registration_admin')} /> },
