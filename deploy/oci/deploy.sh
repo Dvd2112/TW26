@@ -15,22 +15,23 @@ echo "==> git pull"
 git fetch origin main
 git reset --hard origin/main
 
-echo "==> storage: pastas de upload (comprovantes e QR codes) graváveis pelo php-fpm"
+echo "==> storage: pastas de upload (comprovantes, QR codes e materiais) graváveis pelo php-fpm"
 # A raiz do repo é do usuário de deploy; sem isto o php-fpm (www-data) não
 # consegue criar storage/ e os uploads falham. É gitignored, então o
 # `git reset --hard` acima não apaga o que já foi enviado.
 cd "${REPO_PATH}"
-mkdir -p storage/comprovantes storage/qrcodes
-chgrp www-data storage storage/comprovantes storage/qrcodes \
+mkdir -p storage/comprovantes storage/qrcodes storage/materiais storage/dompdf
+chgrp www-data storage storage/comprovantes storage/qrcodes storage/materiais storage/dompdf \
   || echo "!! aviso: não consegui aplicar o grupo www-data em storage/ (o usuário de deploy está no grupo www-data?)"
-chmod 2775 storage storage/comprovantes storage/qrcodes
+chmod 2775 storage storage/comprovantes storage/qrcodes storage/materiais storage/dompdf
 
 echo "==> backend/.env: legível só pelo dono e pelo php-fpm (grupo www-data)"
 # Segredos (DB, SMTP, senha do admin) não podem ficar legíveis por outros usuários da VM.
 if [ -f "${REPO_PATH}/backend/.env" ]; then
   chgrp www-data "${REPO_PATH}/backend/.env" \
     || echo "!! aviso: não consegui aplicar o grupo www-data no .env (o usuário de deploy está no grupo www-data?)"
-  chmod 640 "${REPO_PATH}/backend/.env"
+  chmod 640 "${REPO_PATH}/backend/.env" \
+    || echo "!! aviso: não consegui aplicar chmod 640 no .env (o arquivo pertence a outro usuário?)"
 fi
 
 echo "==> banco: migrations pendentes"

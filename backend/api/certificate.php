@@ -39,7 +39,7 @@ try {
     header('Content-Disposition: attachment; filename="certificado-techweek2026.pdf"');
     header('Content-Length: ' . strlen($pdf));
     echo $pdf;
-} catch (Exception $e) {
+} catch (Throwable $e) {
     error_log('[TW26] certificate.php: ' . $e->getMessage());
     jsonResponse(500, false, 'Erro interno ao gerar o certificado.');
 }

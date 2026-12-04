@@ -9,10 +9,12 @@ use chillerlan\QRCode\Output\QROutputInterface;
 
 require_once __DIR__ . '/database.php';
 
+const CERTIFICATE_ACTIVITY_HOURS = 4.0;
+
 if (!function_exists('calculateAttendanceHours')):
 /**
  * Soma a carga horária das atividades em que o usuário confirmou presença,
- * derivada de activities.start_at/end_at (não há coluna dedicada de horas).
+ * fixa em 4h por atividade (activity_attendance.hours_override tem precedência).
  *
  * @return array{total: float, activities: list<array{title:string,type:string,date:?string,hours:float}>}
  */
@@ -20,7 +22,7 @@ function calculateAttendanceHours(int $userId): array
 {
     $pdo = getDbConnection();
     $stmt = $pdo->prepare(
-        'SELECT a.title, a.type, a.start_at, a.end_at
+        'SELECT a.title, a.type, a.start_at, a.end_at, att.hours_override
          FROM activity_attendance att
          JOIN activities a ON a.id = att.activity_id
          WHERE att.user_id = :uid
@@ -33,12 +35,11 @@ function calculateAttendanceHours(int $userId): array
     $total = 0.0;
 
     foreach ($rows as $row) {
-        $hours = 0.0;
-        if ($row['start_at'] !== null && $row['end_at'] !== null) {
-            $start = new DateTimeImmutable($row['start_at']);
-            $end   = new DateTimeImmutable($row['end_at']);
-            $hours = max(0, ($end->getTimestamp() - $start->getTimestamp()) / 3600);
-        }
+        // Cada atividade com presença vale CERTIFICATE_ACTIVITY_HOURS (ou as horas
+        // concedidas manualmente, se houver) — independe do horário cadastrado.
+        $hours = $row['hours_override'] !== null
+            ? (float) $row['hours_override']
+            : CERTIFICATE_ACTIVITY_HOURS;
 
         $activities[] = [
             'title' => $row['title'],
@@ -151,7 +152,7 @@ endif;
 
 if (!function_exists('buildCertificateHtml')):
 /**
- * O fundo (moldura, logo, assinaturas e logos dos parceiros) vem pronto em
+ * O fundo (moldura, logo e logos dos parceiros) vem pronto em
  * assets/certificate/background.jpg (rasterizado do SVG de arte); aqui só entra o texto dinâmico.
  * Áreas livres no A4 paisagem: de ~50mm a ~150mm de altura.
  *
@@ -341,6 +342,20 @@ function renderCertificatePdf(string $html): string
     // de entrada externa, então não há risco de SSRF aqui.
     $options->set('isRemoteEnabled', true);
     $options->set('defaultFont', 'Inter');
+
+    // Em produção vendor/ é do usuário de deploy (dirs 750, sem escrita p/ php-fpm):
+    // o dompdf precisa gravar o cache das fontes @font-face e arquivos temporários,
+    // então apontamos tudo para storage/dompdf (gravável pelo grupo www-data).
+    $cacheDir = __DIR__ . '/../../storage/dompdf';
+    if (!is_dir($cacheDir)) {
+        @mkdir($cacheDir, 0775, true);
+    }
+    if (!is_dir($cacheDir) || !is_writable($cacheDir)) {
+        throw new RuntimeException('Diretório de cache do dompdf não gravável: ' . $cacheDir);
+    }
+    $options->set('fontDir', $cacheDir);
+    $options->set('fontCache', $cacheDir);
+    $options->set('tempDir', $cacheDir);
 
     $dompdf = new Dompdf($options);
     $dompdf->loadHtml($html);
